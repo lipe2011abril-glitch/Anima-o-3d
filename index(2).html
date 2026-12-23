@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#030411">
+<title>Lírios para meu delírio</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; width: 100%; height: 100%; overflow: hidden;
+    background: #030411;
+  }
+  body { display: grid; place-items: center; }
+  canvas {
+    display: block; width: 100vw; height: 100dvh;
+    object-fit: contain; background: #030411;
+  }
+  .hint {
+    position: fixed; bottom: 14px; left: 0; right: 0;
+    text-align: center; color: rgba(220,220,245,.55);
+    font: 12px Arial, sans-serif; pointer-events: none;
+    letter-spacing: .4px;
+  }
+</style>
+</head>
+<body>
+<canvas id="screen" width="600" height="1000"></canvas>
+<div class="hint">Toque na tela para reiniciar a animação</div>
+<script>
+(() => {
+  const W = 600, H = 1000;
+  const screen = document.getElementById("screen");
+  const ctx = screen.getContext("2d", { alpha: false });
+  const art = document.createElement("canvas");
+  art.width = W; art.height = H;
+  const a = art.getContext("2d");
+  const bg = document.createElement("canvas");
+  bg.width = W; bg.height = H;
+  const b = bg.getContext("2d");
+  const RED = [195,8,48], WHITE = [250,250,250];
+
+  function polygon(c, color, pts) {
+    c.fillStyle = color;
+    c.beginPath(); c.moveTo(pts[0][0], pts[0][1]);
+    for (let i=1;i<pts.length;i++) c.lineTo(pts[i][0],pts[i][1]);
+    c.closePath(); c.fill();
+  }
+  function petal(cx,cy,ang,len,width,color) {
+    const rad=ang*Math.PI/180, ux=Math.cos(rad), uy=Math.sin(rad);
+    const vx=-uy, vy=ux, pts=[];
+    for(let i=0;i<25;i++){
+      const t=i/24;
+      let w=Math.pow(Math.sin(Math.PI*t),.72)*width/2*(.65+.35*t);
+      pts.push([cx+ux*len*t+vx*w,cy+uy*len*t+vy*w]);
+    }
+    for(let i=24;i>=0;i--){
+      const t=i/24;
+      let w=Math.pow(Math.sin(Math.PI*t),.72)*width/2*(.65+.35*t);
+      pts.push([cx+ux*len*t-vx*w,cy+uy*len*t-vy*w]);
+    }
+    polygon(a,`rgb(${color.join(",")})`,pts);
+    a.strokeStyle="rgb(255,110,135)"; a.lineWidth=2;
+    a.beginPath(); a.moveTo(cx,cy);
+    a.lineTo(cx+ux*len*.8,cy+uy*len*.8); a.stroke();
+  }
+  function lily(x,y,size,rot=0) {
+    const colors=[[205,10,48],[230,25,65],[180,5,40],[220,20,58],[195,8,50],[240,45,80]];
+    for(let i=0;i<6;i++) petal(x,y,rot+i*60,size,size*.52,colors[i]);
+    for(let i=0;i<3;i++) petal(x,y,rot+30+i*120,size*.72,size*.40,[240,35,75]);
+    a.fillStyle="rgb(95,0,25)"; a.beginPath(); a.arc(x,y,5,0,Math.PI*2); a.fill();
+    for(let i=0;i<6;i++){
+      const ang=(rot+i*60)*Math.PI/180, ex=x+Math.cos(ang)*size*.35, ey=y+Math.sin(ang)*size*.35;
+      a.strokeStyle="rgb(255,195,110)"; a.lineWidth=3;
+      a.beginPath(); a.moveTo(x,y); a.lineTo(ex,ey); a.stroke();
+      a.fillStyle="rgb(255,205,100)"; a.beginPath(); a.arc(ex,ey,4,0,Math.PI*2); a.fill();
+    }
+  }
+  function rose(x,y,r) {
+    for(let layer=0;layer<3;layer++){
+      const radius=r*(1-layer*.22);
+      for(let i=0;i<8;i++){
+        const ang=i*Math.PI/4+layer*.3, px=x+Math.cos(ang)*radius*.35, py=y+Math.sin(ang)*radius*.35;
+        a.fillStyle=`rgb(${175+layer*20},5,${45+layer*8})`;
+        a.beginPath(); a.ellipse(px,py,radius*.35,radius*.475,0,0,Math.PI*2); a.fill();
+      }
+    }
+    a.fillStyle="rgb(100,0,25)"; a.beginPath(); a.arc(x,y,r*.23,0,Math.PI*2); a.fill();
+  }
+  function whiteFlower(x,y,size=5) {
+    for(let i=0;i<5;i++){
+      const ang=i*Math.PI*2/5, px=x+Math.cos(ang)*size, py=y+Math.sin(ang)*size;
+      a.fillStyle="rgb(250,250,250)"; a.beginPath(); a.arc(px,py,Math.floor(size/2)+2,0,Math.PI*2); a.fill();
+    }
+    a.fillStyle="rgb(255,220,175)"; a.beginPath(); a.arc(x,y,2,0,Math.PI*2); a.fill();
+  }
+  function leaf(x,y,ang,size) {
+    const rad=ang*Math.PI/180, ux=Math.cos(rad), uy=Math.sin(rad), vx=-uy, vy=ux, pts=[];
+    for(let i=0;i<17;i++){const t=i/16,w=Math.sin(Math.PI*t)*size*.22;pts.push([x+ux*t*size+vx*w,y+uy*t*size+vy*w]);}
+    for(let i=16;i>=0;i--){const t=i/16,w=Math.sin(Math.PI*t)*size*.22;pts.push([x+ux*t*size-vx*w,y+uy*t*size-vy*w]);}
+    polygon(a,"rgb(55,120,30)",pts);
+  }
+  function bouquet() {
+    a.clearRect(0,0,W,H);
+    for(let i=0;i<15;i++){
+      const x=190+i*16;
+      a.strokeStyle="rgb(55,105,30)"; a.lineWidth=5;
+      a.beginPath(); a.moveTo(x,610); a.lineTo(300+(Math.random()*130-65),950); a.stroke();
+    }
+    leaf(170,550,-125,120); leaf(420,540,-55,130);
+    leaf(210,610,120,100); leaf(390,620,55,120);
+    polygon(a,"rgb(5,6,14)",[[90,300],[510,280],[570,700],[300,850],[30,700]]);
+    polygon(a,"rgb(17,18,30)",[[90,300],[300,420],[30,700]]);
+    polygon(a,"rgb(10,11,22)",[[510,280],[300,420],[570,700]]);
+    lily(145,390,95,15); lily(265,350,105,35); lily(415,430,95,75);
+    lily(175,555,100,10); lily(330,590,90,40); lily(90,515,75,5);
+    for(const [x,y] of [[110,290],[280,250],[390,285],[475,450],[80,455],[450,540]]){
+      a.fillStyle="rgb(105,165,45)"; a.beginPath(); a.ellipse(x,y,12,40,0,0,Math.PI*2); a.fill();
+      a.fillStyle="rgb(165,195,70)"; a.beginPath(); a.ellipse(x,y,5,32,0,0,Math.PI*2); a.fill();
+    }
+    rose(390,410,42); rose(125,620,38); rose(300,690,38);
+    const rand=Math.random; // deterministic-looking flower clusters
+    const groups=[[230,300,65],[420,350,50],[165,490,55],[385,650,55],[270,750,50]];
+    let seed=30;
+    function seeded(){seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;}
+    for(const [gx,gy,r] of groups){
+      for(let i=0;i<45;i++){
+        const x=gx+Math.floor(seeded()*(r*2+1))-r;
+        const y=gy+Math.floor(seeded()*(r*2+1))-r;
+        whiteFlower(x,y,3+Math.floor(seeded()*3));
+      }
+    }
+    polygon(a,"rgb(120,0,40)",[[270,790],[160,740],[190,850],[280,880]]);
+    polygon(a,"rgb(145,5,50)",[[310,790],[430,740],[395,860],[305,880]]);
+    a.fillStyle="rgb(155,5,55)"; a.beginPath(); a.ellipse(300,802.5,50,37.5,0,0,Math.PI*2); a.fill();
+    polygon(a,"rgb(110,0,35)",[[270,820],[210,1000],[270,970],[315,820]]);
+  }
+
+  let particles=[], stars=[], start=performance.now();
+  function rand(min,max){return Math.random()*(max-min)+min;}
+  function makeParticles(){
+    const data=a.getImageData(0,0,W,H).data;
+    const targets=[];
+    for(let y=0;y<H;y+=3) for(let x=0;x<W;x+=3){
+      const i=(y*W+x)*4;
+      if(data[i+3]>30) targets.push([x,y,data[i],data[i+1],data[i+2]]);
+    }
+    for(let i=targets.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[targets[i],targets[j]]=[targets[j],targets[i]];}
+    particles=targets.map(t=>{
+      const side=Math.floor(Math.random()*4);
+      let x,y;
+      if(side===0){x=rand(0,W);y=-rand(30,250);}
+      else if(side===1){x=rand(0,W);y=H+rand(30,250);}
+      else if(side===2){x=-rand(30,250);y=rand(0,H);}
+      else{x=W+rand(30,250);y=rand(0,H);}
+      return {x,y,tx:t[0],ty:t[1],color:`rgb(${t[2]},${t[3]},${t[4]})`,speed:rand(.055,.10),size:[1,2,2][Math.floor(Math.random()*3)]};
+    });
+    stars=Array.from({length:70},()=>({x:Math.random()*W,y:Math.random()*H,r:1+Math.floor(Math.random()*2)}));
+  }
+  function reset(){start=performance.now();makeParticles();}
+  function resize(){
+    const dpr=Math.min(window.devicePixelRatio||1,2);
+    screen.width=Math.floor(innerWidth*dpr); screen.height=Math.floor(innerHeight*dpr);
+  }
+  function frame(now){
+    const elapsed=now-start;
+    b.fillStyle="rgb(3,4,17)"; b.fillRect(0,0,W,H);
+    for(const s of stars){b.fillStyle="rgb(85,85,125)";b.beginPath();b.arc(s.x,s.y,s.r,0,Math.PI*2);b.fill();}
+    const count=Math.min(particles.length,Math.floor(elapsed*5));
+    for(let i=0;i<count;i++){
+      const p=particles[i], dx=p.tx-p.x, dy=p.ty-p.y;
+      if(Math.abs(dx)>.7||Math.abs(dy)>.7){p.x+=dx*p.speed;p.y+=dy*p.speed;}
+      else{p.x=p.tx;p.y=p.ty;}
+      b.fillStyle=p.color;b.beginPath();b.arc(p.x,p.y,p.size,0,Math.PI*2);b.fill();
+    }
+    if(count>0) for(let i=0;i<5;i++){
+      const p=particles[Math.floor(Math.random()*count)];
+      b.fillStyle="rgb(255,210,225)";b.beginPath();b.arc(p.x,p.y,2,0,Math.PI*2);b.fill();
+    }
+    const scale=Math.min(screen.width/W,screen.height/H);
+    const dw=W*scale, dh=H*scale, ox=(screen.width-dw)/2, oy=(screen.height-dh)/2;
+    ctx.fillStyle="#000";ctx.fillRect(0,0,screen.width,screen.height);
+    ctx.drawImage(bg,ox,oy,dw,dh);
+    requestAnimationFrame(frame);
+  }
+  bouquet(); makeParticles(); resize();
+  window.addEventListener("resize",resize);
+  screen.addEventListener("pointerdown",reset);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
